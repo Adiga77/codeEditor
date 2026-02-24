@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LearnCode — Student Code Editor</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --surface2: #22263a;
+        --border: #2e3250;
+        --html: #f97316;
+        --css: #3b82f6;
+        --js: #eab308;
+        --text: #e2e8f0;
+        --muted: #64748b;
+        --accent: #a78bfa;
+        --success: #22c55e;
+        --font-mono: "Space Mono", monospace;
+        --font-sans: "Nunito", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .logo {
+        font-weight: 900;
+        font-size: 1.2rem;
+        letter-spacing: -0.5px;
+      }
+      .logo span {
+        color: var(--accent);
+      }
+      .tagline {
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .lang-tabs {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .lang-tab {
+        padding: 7px 18px;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+
+      .lang-tab[data-lang="html"]:hover,
+      .lang-tab[data-lang="html"].active {
+        background: rgba(249, 115, 22, 0.12);
+        border-color: var(--html);
+        color: var(--html);
+      }
+      .lang-tab[data-lang="css"]:hover,
+      .lang-tab[data-lang="css"].active {
+        background: rgba(59, 130, 246, 0.12);
+        border-color: var(--css);
+        color: var(--css);
+      }
+      .lang-tab[data-lang="js"]:hover,
+      .lang-tab[data-lang="js"].active {
+        background: rgba(234, 179, 8, 0.12);
+        border-color: var(--js);
+        color: var(--js);
+      }
+
+      .preview-btn {
+        padding: 7px 20px;
+        border-radius: 8px;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-family: var(--font-sans);
+        font-weight: 800;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition:
+          opacity 0.18s,
+          transform 0.1s;
+        margin-left: 8px;
+      }
+      .preview-btn:hover {
+        opacity: 0.85;
+        transform: translateY(-1px);
+      }
+      .preview-btn:active {
+        transform: translateY(0);
+      }
+
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .editor-panel {
+        display: flex;
+        flex-direction: column;
+        width: 50%;
+        border-right: 2px solid var(--border);
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .editor-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .lang-badge {
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 3px 10px;
+        border-radius: 5px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      .badge-html {
+        background: rgba(249, 115, 22, 0.2);
+        color: var(--html);
+      }
+      .badge-css {
+        background: rgba(59, 130, 246, 0.2);
+        color: var(--css);
+      }
+      .badge-js {
+        background: rgba(234, 179, 8, 0.2);
+        color: var(--js);
+      }
+
+      .editor-label {
+        font-size: 0.8rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .html5-btn {
+        margin-left: auto;
+        padding: 5px 13px;
+        border-radius: 7px;
+        border: 2px solid var(--html);
+        background: rgba(249, 115, 22, 0.1);
+        color: var(--html);
+        font-family: var(--font-sans);
+        font-weight: 800;
+        font-size: 0.78rem;
+        cursor: pointer;
+        transition: all 0.18s;
+        white-space: nowrap;
+      }
+      .html5-btn:hover {
+        background: rgba(249, 115, 22, 0.22);
+        transform: translateY(-1px);
+        box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+      }
+      .html5-btn:active {
+        transform: translateY(0);
+      }
+
+      .snippet-bar {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        flex-shrink: 0;
+        background: var(--surface2);
+        max-height: 90px;
+        overflow-y: auto;
+      }
+
+      .snippet-bar-label {
+        width: 100%;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-bottom: 2px;
+      }
+
+      .snip-btn {
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      #html-editor-wrap .snip-btn:hover {
+        border-color: var(--html);
+        color: var(--html);
+        background: rgba(249, 115, 22, 0.08);
+      }
+      #css-editor-wrap .snip-btn:hover {
+        border-color: var(--css);
+        color: var(--css);
+        background: rgba(59, 130, 246, 0.08);
+      }
+      #js-editor-wrap .snip-btn:hover {
+        border-color: var(--js);
+        color: var(--js);
+        background: rgba(234, 179, 8, 0.08);
+      }
+
+      .code-area {
+        flex: 1;
+        padding: 14px;
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        line-height: 1.7;
+        background: #0c0e16;
+        color: #d1d5db;
+        border: none;
+        outline: none;
+        resize: none;
+        tab-size: 2;
+        overflow-y: auto;
+      }
+
+      .editor-wrap {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        overflow: hidden;
+      }
+      .editor-wrap.hidden {
+        display: none;
+      }
+
+      .preview-panel {
+        display: flex;
+        flex-direction: column;
+        width: 50%;
+        background: #fff;
+        overflow: hidden;
+      }
+
+      .preview-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .preview-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+      }
+      .dot-r {
+        background: #f87171;
+      }
+      .dot-y {
+        background: #fbbf24;
+      }
+      .dot-g {
+        background: #34d399;
+      }
+
+      .preview-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 0.5px;
+      }
+
+      iframe {
+        flex: 1;
+        border: none;
+        background: #fff;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 4px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(60px);
+        background: var(--success);
+        color: #fff;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        opacity: 0;
+        transition: all 0.3s;
+        z-index: 100;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 720px) {
+        .main {
+          flex-direction: column;
+        }
+        .editor-panel,
+        .preview-panel {
+          width: 100%;
+          height: 50%;
+          border-right: none;
+          border-bottom: 2px solid var(--border);
+        }
+        .preview-panel {
+          border-bottom: none;
+        }
+        header {
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="logo">Learn<span>Code</span> &#x270F;&#xFE0F;</div>
+        <div class="tagline">Your beginner-friendly code playground</div>
+      </div>
+      <div class="lang-tabs">
+        <button
+          class="lang-tab active"
+          data-lang="html"
+          onclick="switchLang('html')"
+        >
+          HTML
+        </button>
+        <button class="lang-tab" data-lang="css" onclick="switchLang('css')">
+          CSS
+        </button>
+        <button class="lang-tab" data-lang="js" onclick="switchLang('js')">
+          JS
+        </button>
+      </div>
+      <button class="preview-btn" onclick="runPreview()">
+        &#9654; Run Preview
+      </button>
+    </header>
+
+    <div class="main">
+      <div class="editor-panel">
+        <!-- HTML Editor -->
+        <div id="html-editor-wrap" class="editor-wrap">
+          <div class="editor-header">
+            <span class="lang-badge badge-html">HTML</span>
+            <span class="editor-label">Structure your page</span>
+            <button class="html5-btn" onclick="insertHTML5Boilerplate()">
+              &#x26A1; HTML5 Boilerplate
+            </button>
+          </div>
+          <div class="snippet-bar" id="html-snippets">
+            <div class="snippet-bar-label">&#x1F4CC; Quick Insert Tags</div>
+          </div>
+          <textarea class="code-area" id="html-code" spellcheck="false">
+&lt;!-- Welcome to LearnCode! --&gt;
+&lt;h1&gt;Hello, World!&lt;/h1&gt;
+&lt;p&gt;Edit this code and click Run Preview to see your changes.&lt;/p&gt;
+&lt;button onclick="greet()"&gt;Click Me!&lt;/button&gt;</textarea
+          >
+        </div>
+
+        <!-- CSS Editor -->
+        <div id="css-editor-wrap" class="editor-wrap hidden">
+          <div class="editor-header">
+            <span class="lang-badge badge-css">CSS</span>
+            <span class="editor-label">Style your page</span>
+          </div>
+          <div class="snippet-bar" id="css-snippets">
+            <div class="snippet-bar-label">&#x1F3A8; Quick Insert Styles</div>
+          </div>
+          <textarea class="code-area" id="css-code" spellcheck="false">
+/* Style your page here */
+body {
+  font-family: sans-serif;
+  padding: 30px;
+  background: #f0f4ff;
+  color: #333;
+}
+
+h1 {
+  color: #6d28d9;
+}
+
+button {
+  padding: 10px 20px;
+  background: #6d28d9;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+button:hover {
+  background: #5b21b6;
+}</textarea
+          >
+        </div>
+
+        <!-- JS Editor -->
+        <div id="js-editor-wrap" class="editor-wrap hidden">
+          <div class="editor-header">
+            <span class="lang-badge badge-js">JS</span>
+            <span class="editor-label">Make your page interactive</span>
+          </div>
+          <div class="snippet-bar" id="js-snippets">
+            <div class="snippet-bar-label">&#x26A1; Quick Insert Code</div>
+          </div>
+          <textarea class="code-area" id="js-code" spellcheck="false">
+// Add interactivity here!
+function greet() {
+  alert("Hello from JavaScript!");
+}</textarea
+          >
+        </div>
+      </div>
+
+      <!-- PREVIEW PANEL -->
+      <div class="preview-panel">
+        <div class="preview-header">
+          <div class="preview-dots">
+            <div class="dot dot-r"></div>
+            <div class="dot dot-y"></div>
+            <div class="dot dot-g"></div>
+          </div>
+          <span class="preview-title">LIVE PREVIEW</span>
+        </div>
+        <iframe id="preview-frame" title="Live Preview"></iframe>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">Snippet inserted!</div>
+
+    <!-- BOILERPLATE TEMPLATE: stored in a non-executing template tag, 100% safe -->
+    <template id="html5-tpl"
+      ><!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+          />
+          <title>My Page</title>
+          <style>
+            /* Your CSS goes here */
+            body {
+              font-family: sans-serif;
+              margin: 0;
+              padding: 20px;
+              background: #f9fafb;
+              color: #111;
+            }
+            header {
+              background: #6d28d9;
+              color: white;
+              padding: 20px;
+              border-radius: 8px;
+              margin-bottom: 20px;
+            }
+            main {
+              margin-bottom: 20px;
+            }
+            footer {
+              color: #888;
+              font-size: 14px;
+              margin-top: 20px;
+            }
+            button {
+              padding: 10px 20px;
+              background: #6d28d9;
+              color: white;
+              border: none;
+              border-radius: 8px;
+              cursor: pointer;
+              font-size: 16px;
+            }
+            button:hover {
+              background: #5b21b6;
+            }
+          </style>
+        </head>
+        <body></body></html
+    ></template>
+
+    <script>
+      /* ── LANGUAGE SWITCHING ───────────────────────────────── */
+      var editors = {
+        html: "html-editor-wrap",
+        css: "css-editor-wrap",
+        js: "js-editor-wrap",
+      };
+
+      function switchLang(lang) {
+        document.querySelectorAll(".lang-tab").forEach(function (t) {
+          t.classList.toggle("active", t.dataset.lang === lang);
+        });
+        Object.values(editors).forEach(function (id) {
+          document.getElementById(id).classList.add("hidden");
+        });
+        document.getElementById(editors[lang]).classList.remove("hidden");
+      }
+
+      /* ── LIVE PREVIEW ────────────────────────────────────── */
+      function runPreview() {
+        var html = document.getElementById("html-code").value;
+        var css = document.getElementById("css-code").value;
+        var js = document.getElementById("js-code").value;
+
+        var parts = [
+          '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>',
+          css,
+          "<\/style><\/head><body>",
+          html,
+          "<\/body><\/html>",
+        ];
+
+        /* inject JS via a blob so no closing-tag parser issue */
+        var blob = new Blob([js], { type: "text/javascript" });
+        var jsUrl = URL.createObjectURL(blob);
+
+        var doc = parts
+          .join("")
+          .replace(
+            "<\/body>",
+            '<script src="' + jsUrl + '"><\/scr' + "ipt><\/body>",
+          );
+
+        var frame = document.getElementById("preview-frame");
+        frame.srcdoc = doc;
+      }
+
+      /* ── SNIPPET INSERT ──────────────────────────────────── */
+      function insertSnippet(textareaId, snippet) {
+        var ta = document.getElementById(textareaId);
+        var start = ta.selectionStart;
+        var val = ta.value;
+        ta.value = val.slice(0, start) + snippet + val.slice(ta.selectionEnd);
+        ta.selectionStart = ta.selectionEnd = start + snippet.length;
+        ta.focus();
+        showToast("Snippet inserted!");
+      }
+
+      /* ── TOAST ───────────────────────────────────────────── */
+      function showToast(msg) {
+        var t = document.getElementById("toast");
+        t.textContent = msg || "Done!";
+        t.classList.add("show");
+        setTimeout(function () {
+          t.classList.remove("show");
+        }, 2000);
+      }
+
+      /* ── HTML SNIPPETS ───────────────────────────────────── */
+      var htmlSnippets = [
+        { label: "<h1>", code: "\n<h1>Your Heading Here</h1>\n" },
+        { label: "<h2>", code: "\n<h2>Sub Heading</h2>\n" },
+        { label: "<h3>", code: "\n<h3>Smaller Heading</h3>\n" },
+        { label: "<h4>", code: "\n<h4>Even Smaller Heading</h4>\n" },
+        { label: "<h5>", code: "\n<h5>Even Even Smaller Heading</h5>\n" },
+        { label: "<h6>", code: "\n<h6>Smallest Heading</h6>\n" },
+        { label: "<p>", code: "\n<p>Your paragraph text here.</p>\n" },
+        { label: "<button>", code: "\n<button>Click Me</button>\n" },
+        { label: "<div>", code: "\n<div>\n  <!-- Content here -->\n</div>\n" },
+        { label: "<span>", code: "<span>Text here</span>" },
+        {
+          label: "<input>",
+          code: '\n<input type="text" placeholder="Enter text...">\n',
+        },
+        {
+          label: "<form>",
+          code: '\n<form>\n  <input type="text" placeholder="Name">\n  <button type="submit">Submit</button>\n</form>\n',
+        },
+        {
+          label: "<img>",
+          code: '\n<img src="https://placehold.co/200x150" alt="My Image">\n',
+        },
+        {
+          label: "<a>",
+          code: '\n<a href="https://example.com">Click this link</a>\n',
+        },
+        {
+          label: "<ul>",
+          code: "\n<ul>\n  <li>Item 1</li>\n  <li>Item 2</li>\n  <li>Item 3</li>\n</ul>\n",
+        },
+        {
+          label: "<table>",
+          code: '\n<table border="1">\n  <tr><th>Name</th><th>Age</th></tr>\n  <tr><td>Alex</td><td>20</td></tr>\n</table>\n',
+        },
+      ];
+
+      /* ── CSS SNIPPETS ────────────────────────────────────── */
+      var cssSnippets = [
+        { label: "Color", code: "\nselector {\n  color: red;\n}\n" },
+        {
+          label: "Background",
+          code: "\nselector {\n  background-color: lightblue;\n}\n",
+        },
+        { label: "Margin", code: "\nselector {\n  margin: 10px;\n}\n" },
+        { label: "Padding", code: "\nselector {\n  padding: 10px;\n}\n" },
+        { label: "Font Size", code: "\nselector {\n  font-size: 18px;\n}\n" },
+        {
+          label: "Border",
+          code: "\nselector {\n  border: 2px solid black;\n  border-radius: 8px;\n}\n",
+        },
+        { label: "Display", code: "\nselector {\n  display: block;\n}\n" },
+        {
+          label: "Flexbox",
+          code: "\nselector {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 10px;\n}\n",
+        },
+        {
+          label: "Text Align",
+          code: "\nselector {\n  text-align: center;\n}\n",
+        },
+        {
+          label: "Width/Height",
+          code: "\nselector {\n  width: 200px;\n  height: 100px;\n}\n",
+        },
+        {
+          label: "Box Shadow",
+          code: "\nselector {\n  box-shadow: 0 4px 12px rgba(0,0,0,0.2);\n}\n",
+        },
+        {
+          label: "Transition",
+          code: "\nselector {\n  transition: all 0.3s ease;\n}\n",
+        },
+      ];
+
+      /* ── JS SNIPPETS ─────────────────────────────────────── */
+      var jsSnippets = [
+        {
+          label: "Function",
+          code: "\nfunction myFunction() {\n  // Your code here\n}\n",
+        },
+        {
+          label: "If statement",
+          code: "\nif (condition) {\n  // runs if true\n}\n",
+        },
+        {
+          label: "If...Else",
+          code: "\nif (condition) {\n  // runs if true\n} else {\n  // runs if false\n}\n",
+        },
+        {
+          label: "For loop",
+          code: "\nfor (let i = 0; i < 5; i++) {\n  console.log(i);\n}\n",
+        },
+        {
+          label: "While loop",
+          code: "\nlet i = 0;\nwhile (i < 5) {\n  console.log(i);\n  i++;\n}\n",
+        },
+        {
+          label: "For...in",
+          code: '\nconst obj = { name: "Alex", age: 20 };\nfor (let key in obj) {\n  console.log(key, obj[key]);\n}\n',
+        },
+        {
+          label: "Event Listener",
+          code: '\ndocument.querySelector("button").addEventListener("click", function() {\n  // Your code here\n});\n',
+        },
+        { label: "console.log", code: '\nconsole.log("Hello, World!");\n' },
+        { label: "alert()", code: '\nalert("Hello!");\n' },
+        {
+          label: "getElementById",
+          code: '\nconst el = document.getElementById("myId");\n',
+        },
+        {
+          label: "Change Text",
+          code: '\ndocument.getElementById("myId").innerText = "New text!";\n',
+        },
+        { label: "Variable (let)", code: '\nlet myVariable = "Hello";\n' },
+        {
+          label: "Array",
+          code: '\nlet myArray = ["apple", "banana", "cherry"];\n',
+        },
+      ];
+
+      /* ── BUILD SNIPPET BARS ──────────────────────────────── */
+      function buildSnippetBar(containerId, snippets, textareaId) {
+        var bar = document.getElementById(containerId);
+        snippets.forEach(function (s) {
+          var btn = document.createElement("button");
+          btn.className = "snip-btn";
+          btn.textContent = s.label;
+          btn.title = "Insert: " + s.label;
+          (function (code) {
+            btn.onclick = function () {
+              insertSnippet(textareaId, code);
+            };
+          })(s.code);
+          bar.appendChild(btn);
+        });
+      }
+
+      buildSnippetBar("html-snippets", htmlSnippets, "html-code");
+      buildSnippetBar("css-snippets", cssSnippets, "css-code");
+      buildSnippetBar("js-snippets", jsSnippets, "js-code");
+
+      /* ── HTML5 BOILERPLATE ───────────────────────────────── */
+      function insertHTML5Boilerplate() {
+        var ta = document.getElementById("html-code");
+        var proceed =
+          ta.value.trim().length === 0 ||
+          confirm(
+            "This will replace your current HTML with the HTML5 boilerplate. Continue?",
+          );
+        if (!proceed) return;
+
+        /* Read boilerplate safely from the <template> tag — no string escaping needed */
+        var tpl = document.getElementById("html5-tpl");
+        ta.value = tpl.innerHTML;
+
+        /* Seed the JS editor with the matching sayHello function */
+        document.getElementById("js-code").value =
+          'function sayHello() {\n  alert("Hello from HTML5!");\n}';
+
+        ta.focus();
+        showToast("HTML5 Boilerplate inserted!");
+      }
+
+      /* ── TAB KEY SUPPORT ─────────────────────────────────── */
+      document.querySelectorAll(".code-area").forEach(function (ta) {
+        ta.addEventListener("keydown", function (e) {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            var s = this.selectionStart;
+            this.value =
+              this.value.slice(0, s) +
+              "  " +
+              this.value.slice(this.selectionEnd);
+            this.selectionStart = this.selectionEnd = s + 2;
+          }
+        });
+      });
+
+      /* ── AUTO RUN ON LOAD ────────────────────────────────── */
+      window.addEventListener("load", runPreview);
+    </script>
+  </body>
+</html>
